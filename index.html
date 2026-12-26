@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f8f2fc">
+<title>무드링</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  html, body { height:100%; margin:0; background:#f8f2fc; color:#453d4b; font:16px/1.6 sans-serif; }
+  iframe { display:block; width:100%; height:100vh; height:100dvh; border:0; }
+  form { max-width:340px; margin:0 auto; padding:18vh 24px 0; text-align:center; }
+  img { width:84px; border-radius:22px; }
+  h1 { font-size:22px; margin:10px 0 0; }
+  input, button { box-sizing:border-box; width:100%; min-height:48px; font:inherit; border-radius:14px; }
+  input { border:1px solid #e6dcf5; padding:0 14px; margin-bottom:10px; }
+  button { border:0; background:linear-gradient(90deg,#fbc4d1,#d9c8f7); color:inherit; font-weight:bold; }
+  #err { color:#a12640; font-size:14px; }
+</style>
+</head>
+<body>
+<script>
+// 비밀 링크는 이 파일에 없다. 처음 한 번 붙여넣으면 이 폰에만 저장된다.
+// 링크를 바꾸려면 주소 끝에 #reset 을 붙여 연다.
+var OK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?k=\w+$/;
+var link = '';
+try {
+  if (location.hash === '#reset') { localStorage.removeItem('moodring'); history.replaceState(null, '', location.pathname); }
+  link = localStorage.getItem('moodring') || '';
+} catch (e) {}
+
+function show(url) {
+  document.body.textContent = '';
+  var f = document.createElement('iframe');
+  f.title = '무드링'; f.src = url; document.body.append(f);
+}
+
+if (OK.test(link)) show(link);
+else {
+  document.body.insertAdjacentHTML('beforeend',
+    '<form><img src="icon-192.png" alt=""><h1>무드링</h1><p>둘이 쓰는 링크를 붙여넣어 주세요.</p>' +
+    '<input id="url" autocomplete="off" aria-label="링크"><button>시작하기</button><p id="err" role="alert"></p></form>');
+  document.querySelector('form').onsubmit = function (e) {
+    e.preventDefault();
+    var v = document.getElementById('url').value.trim(), err = document.getElementById('err');
+    if (!OK.test(v)) { err.textContent = '링크가 달라요. 시트의 B3 링크를 끝까지 복사했는지 확인해 주세요.'; return; }
+    try { localStorage.setItem('moodring', v); }
+    catch (x) { err.textContent = '이 브라우저에는 저장할 수 없어요. 시크릿 탭이 아닌지 확인해 주세요.'; return; }
+    show(v);
+  };
+}
+</script>
+</body>
+</html>
