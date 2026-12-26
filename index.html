@@ -9,49 +9,449 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-  html, body { height:100%; margin:0; background:#f8f2fc; color:#453d4b; font:16px/1.6 sans-serif; }
-  iframe { display:block; width:100%; height:100vh; height:100dvh; border:0; }
-  form { max-width:340px; margin:0 auto; padding:18vh 24px 0; text-align:center; }
-  img { width:84px; border-radius:22px; }
-  h1 { font-size:22px; margin:10px 0 0; }
-  input, button { box-sizing:border-box; width:100%; min-height:48px; font:inherit; border-radius:14px; }
-  input { border:1px solid #e6dcf5; padding:0 14px; margin-bottom:10px; }
-  button { border:0; background:linear-gradient(90deg,#fbc4d1,#d9c8f7); color:inherit; font-weight:bold; }
-  #err { color:#a12640; font-size:14px; }
+  :root {
+    --bg:#fff; --soft:#f6f3f5; --ink:#2b2530; --sub:#756c7b; --track:#f3f0f4;
+    --period:#f7b3c2; --expect:#fef1f4; --expect-line:#ee9fb2; --fertile:#e9e2fb; --fertile-line:#d9cdf7; --ovul:#b8a3ec;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif; }
+  main { max-width:420px; margin:0 auto; padding:18px 20px 40px; }
+  h1 { font-size:17px; margin:0; text-align:center; }
+  h2 { font-size:17px; margin:0; }
+  .ring { position:relative; width:min(270px,78vw); margin:16px auto 0; }
+  .ring svg { display:block; width:100%; }
+  .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  .center span { color:var(--sub); font-size:14px; }
+  #big { font-size:46px; line-height:1.2; font-weight:700; }
+  #big.words { font-size:24px; }
+  button, input { font:inherit; color:inherit; min-height:44px; border-radius:12px; border:0; background:var(--soft); padding:0 14px; }
+  button { cursor:pointer; } button:disabled { opacity:.5; }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .head { display:flex; justify-content:space-between; align-items:center; margin:28px 0 8px; }
+  .head button { width:44px; padding:0; background:none; font-size:22px; }
+  .wd { color:var(--sub); font-size:13px; }
+  .expect { background:var(--expect); border:1.5px dashed var(--expect-line); } .fertile { background:var(--fertile); }
+  .period { background:var(--period); } .ovul { background:var(--ovul); font-weight:700; }
+  #msg { color:#a12640; margin:8px 0 0; font-size:14px; text-align:center; } #msg:empty { display:none; }
+
+  /* 두 사람 탭과 한 줄 멘트 */
+  header { display:flex; justify-content:space-between; align-items:center; }
+  h1 { font-size:20px; }
+  .who { display:flex; background:var(--soft); border-radius:24px; padding:2px; }
+  .who button { background:none; border-radius:22px; min-width:58px; font-size:15px; color:var(--sub); }
+  .who button[aria-pressed=true] { background:var(--ink); color:#fff; font-weight:700; }
+  #care { margin-top:22px; background:var(--soft); border-radius:18px; padding:14px 18px; text-align:center; }
+  #care b { display:inline-block; background:#fff; border-radius:12px; padding:2px 12px; font-size:14px; }
+  body[data-phase=period] #care b { background:var(--period); }
+  body[data-phase=fertile] #care b { background:var(--fertile-line); }
+  #care p { margin:8px 0 0; word-break:keep-all; } #care:empty { display:none; }
+
+  /* 작은 글자 */
+  :root { --expect:#fde4ea; }
+  body { font-size:14px; }
+  h1 { font-size:17px; } h2 { font-size:15px; }
+  .ring { width:min(232px,66vw); margin-top:14px; }
+  .center span { font-size:12px; } #big { font-size:36px; } #big.words { font-size:19px; }
+  .who button { font-size:13px; min-height:38px; min-width:50px; }
+  #care { margin-top:18px; padding:12px 16px; } #care b { font-size:12px; } #care p { margin-top:6px; }
+
+  /* 한 줄 막대 달력 */
+  .head { margin:20px 0 4px; }
+  .wds, .week { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; }
+  .wd { font-size:12px; padding-bottom:4px; }
+  .week { grid-template-rows:30px 18px; row-gap:3px; padding:5px 0 9px; border-top:1px solid #f0ecf1; }
+  .num { grid-row:1; place-self:center; width:26px; height:26px; line-height:26px; font-size:13px; border-radius:50%; }
+  .num.now { background:var(--ink); color:#fff; font-weight:700; }
+  .bar { grid-row:2; height:18px; line-height:18px; padding:0 6px; font-size:11px; text-align:left; white-space:nowrap; overflow:hidden; }
+  .bar.first { border-radius:6px 0 0 6px; margin-left:2px; } .bar.last { border-radius:0 6px 6px 0; margin-right:2px; }
+  .bar.first.last { border-radius:6px; }
+  .bar.expect { border:0; }
+  .bar.ovul { border-radius:6px; padding:0; text-align:center; font-weight:400; }
+
+  /* 감성 글꼴, 더 연한 파스텔, 얇은 막대 */
+  :root { --period:#fbd3dc; --expect:#fef0f3; --fertile:#f1ecfd; --fertile-line:#e6ddfb; --ovul:#d5c8f5; --track:#f6f3f7; --soft:#faf7fa; --ink:#453d4b; --sub:#7a7080; }
+  body { font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  h1, h2, #big, #care p { font-family:inherit; }
+  h1 { font-size:19px; } #big { font-size:38px; }
+  #care { margin-bottom:4px; } #care p { font-size:15px; }
+  #care b, .who button[aria-pressed=true], .num.now { font-weight:400; }
+  .week { grid-template-rows:28px 14px; padding:4px 0 8px; }
+  .bar { height:14px; line-height:14px; font-size:10px; }
+  .bar.first { border-radius:5px 0 0 5px; } .bar.last { border-radius:0 5px 5px 0; } .bar.first.last, .bar.ovul { border-radius:5px; }
+  h1, h2, #big { letter-spacing:-.02em; } h2 { font-weight:600; }
+  #care p { text-wrap:balance; }
+
+  /* 달과 은은한 그라데이션 */
+  :root { --line:#e6dcf5; --track:#efeaf4; }
+  html { background:#f4f8f8; }
+  body { min-height:100vh; background:linear-gradient(180deg,#f8f2fc 0,#fdfbfe 320px,#f4f8f8 100%); }
+  h1 { display:flex; align-items:center; gap:7px; } h1 svg { width:18px; height:18px; fill:#a98fdc; }
+  .who, #care, .cal { background:#fff; border:1px solid var(--line); }
+  #care b { background:#e3f3ef; }
+  .cal { border-radius:18px; padding:6px 12px 4px; margin-top:12px; } .cal .head { margin-top:0; }
+
+  /* 달력에서 날짜 누르기 */
+  .hit { grid-row:1 / 3; min-height:0; padding:0; background:none; border-radius:10px; }
+  .num.sel { box-shadow:0 0 0 2px #a98fdc; }
+  #pick { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:52px; border-top:1px solid #f0ecf1; }
+  #pick p { margin:0 auto; color:var(--sub); font-size:12px; }
+  #pick button { min-height:40px; font-size:13px; background:#efe8fc; }
+
+  /* 기록은 달력에서만 한다 */
+  .cal { margin-top:14px; overflow:hidden; touch-action:pan-y; }
+  #pick span { font-size:14px; padding-left:4px; }
+  #pick button { font-weight:600; border-radius:20px; padding:0 18px; }
+  #pick button.start { background:linear-gradient(90deg,#fbc4d1,#d9c8f7); }
+  #msg { margin:0 0 10px; }
+
+  /* 처음 한 번 링크 넣기 */
+  [hidden] { display:none !important; }
+  #setup { max-width:340px; margin:0 auto; padding:16vh 24px 0; text-align:center; }
+  #setup img { width:84px; border-radius:22px; } #setup h1 { justify-content:center; font-size:22px; margin-top:10px; }
+  #setup input, #setup button { width:100%; min-height:48px; font-size:16px; }
+  #setup input { background:#fff; border:1px solid var(--line); margin-bottom:10px; }
+  #setup button { background:linear-gradient(90deg,#fbc4d1,#d9c8f7); font-weight:600; }
+  #err { color:#a12640; } #relink { display:block; margin:0 auto 10px; font-size:13px; }
 </style>
 </head>
 <body>
+<form id="setup" hidden>
+  <img src="icon-192.png" alt="">
+  <h1>무드링</h1>
+  <p>둘이 쓰는 링크를 붙여넣어 주세요.</p>
+  <input id="url" autocomplete="off" aria-label="링크">
+  <button>시작하기</button>
+  <p id="err" role="alert"></p>
+</form>
+<main hidden>
+  <header>
+    <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1Z"/></svg>무드링</h1>
+    <div class="who" role="group" aria-label="보는 사람" hidden>
+      <button data-who="her" aria-pressed="true"></button><button data-who="him" aria-pressed="false"></button>
+    </div>
+  </header>
+  <div class="ring">
+    <svg viewBox="0 0 200 200" id="ring" aria-hidden="true"></svg>
+    <div class="center"><span id="above"></span><div id="big" class="words">불러오는 중…</div><span id="below"></span></div>
+  </div>
+  <div id="care"></div>
+
+
+  <div class="cal"><div class="head">
+    <button id="prev" aria-label="이전 달">‹</button>
+    <h2 id="month"></h2>
+    <button id="next" aria-label="다음 달">›</button>
+  </div>
+  <div id="grid"></div>
+  <div id="pick" aria-live="polite"></div>
+  <p id="msg" role="alert"></p>
+  <button id="relink" hidden>링크 다시 넣기</button>
+
+  </div>
+</main>
 <script>
-// 비밀 링크는 이 파일에 없다. 처음 한 번 붙여넣으면 이 폰에만 저장된다.
-// 링크를 바꾸려면 주소 끝에 #reset 을 붙여 연다.
-var OK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?k=\w+$/;
-var link = '';
+var PERIOD_DAYS = 5;      // 달력에 월경로 칠할 날수
+var DEFAULT_CYCLE = 28;   // 기록이 부족할 때 쓰는 주기
+
+// ---- 날짜 계산: 날짜를 '1970-01-01부터 며칠째'인 정수로 다룬다 ----
+function toNum(s) { var p = s.split('-'); return Date.UTC(+p[0], p[1] - 1, +p[2]) / 864e5; }
+function toStr(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
+function todayNum() { var d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; }
+function label(n) {
+  var d = new Date(n * 864e5);
+  return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 (' + '일월화수목금토'[d.getUTCDay()] + ')';
+}
+
+// 최근 6번의 간격 평균. 15일 미만이나 60일 초과는 잘못되거나 빠진 기록으로 보고 뺀다.
+function cycleInfo(starts) {
+  var gaps = [];
+  for (var i = 1; i < starts.length; i++) {
+    var g = starts[i] - starts[i - 1];
+    if (g >= 15 && g <= 60) gaps.push(g);
+  }
+  gaps = gaps.slice(-6);
+  if (!gaps.length) return { days: DEFAULT_CYCLE, count: 0 };
+  return { days: Math.round(gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length), count: gaps.length };
+}
+
+// 달력에 칠할 날짜와 예상일을 만든다.
+function predict(starts, today) {
+  var marks = {}, rank = { fertile: 1, ovul: 2, expect: 3, period: 4 };
+  function mark(n, type) { if (!marks[n] || rank[type] > rank[marks[n]]) marks[n] = type; }
+  function markOvulation(nextStart) {
+    var o = nextStart - 14;
+    for (var d = o - 5; d <= o + 1; d++) mark(d, 'fertile');
+    mark(o, 'ovul');
+  }
+  var cycle = cycleInfo(starts);
+  if (!starts.length) return { marks: marks, cycle: cycle };
+
+  starts.forEach(function (s, i) {
+    for (var d = 0; d < PERIOD_DAYS; d++) if (s + d <= today) mark(s + d, 'period'); else mark(s + d, 'expect');
+    var gap = starts[i + 1] - s;
+    if (gap >= 15 && gap <= 60) markOvulation(starts[i + 1]);
+  });
+
+  var next = starts[starts.length - 1] + cycle.days;
+  markOvulation(next);
+  // 예정일이 지났으면 그다음 예상은 오늘을 기준으로 민다.
+  var from = Math.max(next, today);
+  for (var c = 0; c < 12; c++) {
+    var s = from + c * cycle.days;
+    for (var d = 0; d < PERIOD_DAYS; d++) mark(s + d, 'expect');
+    markOvulation(s + cycle.days);
+  }
+  return { marks: marks, cycle: cycle, next: next };
+}
+
+// ---- 화면 ----
+var $ = function (id) { return document.getElementById(id); };
+var starts = [], loaded = false, view = new Date();
+view = { y: view.getFullYear(), m: view.getMonth() };
+
+// ---- 두 사람 화면 ----
+// 이 파일은 공개되므로 이름을 적지 않는다. 이름은 시트 쪽에서 받아 {her} 자리에 넣는다.
+var NAMES = { her: '', him: '' };
+var CARE = {
+  period:  ['월경 중', '몸 따뜻하게 하고 푹 쉬어요.', '{her}가 힘들 수 있는 날이에요. 따뜻한 걸 챙겨 주고 푹 쉬게 해 주세요.'],
+  after:   ['월경 후', '몸이 조금씩 가벼워지는 때예요.', '{her} 컨디션이 돌아오는 때예요. 같이 산책하러 나가는 건 어때요?'],
+  fertile: ['가임기', '배란 예정일이 가까운 때예요.', '{her}의 배란 예정일이 가까워요. 컨디션이 어떤지 한번 물어봐 주세요.'],
+  before:  ['월경 전', '붓거나 피곤할 수 있어요. 무리하지 말아요.', '{her}가 피곤하거나 예민할 수 있어요. 좋아하는 간식을 챙겨 주면 좋아요.'],
+  late:    ['예정일 지남', '며칠 늦어질 수도 있어요. 시작하면 기록해 주세요.', '예정일이 지났어요. 재촉하지 말고 편하게 기다려 주세요.']
+};
+var who = 'her';
+try { if (localStorage.getItem('who') === 'him') who = 'him'; } catch (e) {}
+
+function phaseOf(p, today) {
+  if (!starts.length) return '';
+  var n = today - starts[starts.length - 1], o = p.cycle.days - 14;
+  if (today > p.next) return 'late';
+  if (n < PERIOD_DAYS) return 'period';
+  if (n < o - 5) return 'after';
+  if (n <= o + 1) return 'fertile';
+  return 'before';
+}
+
+function drawWho(p, today) {
+  var phase = phaseOf(p, today), care = $('care');
+  document.body.dataset.phase = phase;
+  document.querySelectorAll('.who button').forEach(function (b) {
+    b.textContent = NAMES[b.dataset.who]; b.setAttribute('aria-pressed', b.dataset.who === who);
+  });
+  document.querySelector('.who').hidden = false;
+  care.textContent = '';
+  if (!phase) return;
+  var b = document.createElement('b'), t = document.createElement('p');
+  b.textContent = CARE[phase][0]; t.textContent = CARE[phase][who === 'her' ? 1 : 2].replace('{her}', NAMES.her);
+  care.append(b, t);
+}
+
+document.querySelectorAll('.who button').forEach(function (b) {
+  b.onclick = function () {
+    who = b.dataset.who;
+    try { localStorage.setItem('who', who); } catch (e) {}
+    if (loaded) render();
+  };
+});
+
+// 마지막 시작일부터 다음 예정일까지를 반지 한 바퀴로 그린다.
+function drawRing(p, today) {
+  var svg = $('ring'), R = 86; svg.textContent = '';
+  function el(tag, attrs) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    svg.append(e);
+  }
+  function arc(from, to, total, color) {
+    var len = 2 * Math.PI * R;
+    el('circle', { cx: 100, cy: 100, r: R, fill: 'none', style: 'stroke:' + color, 'stroke-width': 14,
+      'stroke-dasharray': (to - from) / total * len + ' ' + len, transform: 'rotate(' + (from / total * 360 - 90) + ' 100 100)' });
+  }
+  function dot(at, total, r, fill, stroke) {
+    var a = at / total * 2 * Math.PI - Math.PI / 2;
+    el('circle', { cx: 100 + R * Math.cos(a), cy: 100 + R * Math.sin(a), r: r, style: 'fill:' + fill + ';stroke:' + stroke, 'stroke-width': 3 });
+  }
+  arc(0, 1, 1, 'var(--track)');
+  if (!starts.length) return;
+  var total = p.cycle.days, o = total - 14;
+  arc(o - 5, o + 2, total, 'var(--fertile-line)');
+  arc(0, PERIOD_DAYS, total, 'var(--period)');
+  dot(o + 0.5, total, 6, 'var(--ovul)', '#fff');
+  dot(Math.min(today - starts[starts.length - 1] + 0.5, total), total, 10, '#fff', 'var(--ink)');
+}
+
+function isNear(n) { return starts.some(function (s) { return Math.abs(s - n) < 15; }); }
+
+// 달력에서 고른 날짜에 할 수 있는 일을 달력 아래에 보여 준다.
+var sel = null;
+function drawPick() {
+  var box = $('pick'); box.textContent = '';
+  if (sel === null) {
+    var p = document.createElement('p'); p.textContent = '날짜를 누르면 시작일을 추가하거나 지울 수 있어요.';
+    box.append(p); return;
+  }
+  var day = sel, has = starts.indexOf(day) >= 0;
+  var s = document.createElement('span'), b = document.createElement('button');
+  s.textContent = label(day) + (has ? ' 시작' : '');
+  b.textContent = has ? '기록 지우기' : day === todayNum() ? '오늘 시작했어요' : '이날 시작했어요';
+  if (!has) b.className = 'start';
+  b.onclick = function () {
+    // 한 번 더 확인할 일이면 글자를 바꾸고, 두 번째 누를 때 실행한다.
+    var ask = has ? '한 번 더 누르면 지워져요' : isNear(day) ? '가까운 기록이 있어요. 그래도 추가' : '';
+    if (ask && b.textContent !== ask) { b.textContent = ask; return; }
+    if (has) call('removeStart', toStr(day)); else add(day);
+  };
+  box.append(s, b);
+}
+
+function render() {
+  var today = todayNum(), p = predict(starts, today);
+  function center(above, big, below, words) {
+    $('above').textContent = above; $('big').textContent = big; $('below').textContent = below;
+    $('big').className = words ? 'words' : '';
+  }
+  drawRing(p, today);
+  drawWho(p, today);
+  if (!starts.length) {
+    center('', '시작일을 입력해 주세요', '', true);
+  } else {
+    var left = p.next - today, nth = '주기 ' + (today - starts[starts.length - 1] + 1) + '일째';
+    if (left > 0) center('다음 월경까지', left + '일', nth);
+    else if (left === 0) center('', '오늘이 예정일', nth, true);
+    else center('예정일에서', -left + '일 지남', nth, true);
+  }
+  $('month').textContent = view.y + '년 ' + (view.m + 1) + '월';
+  var grid = $('grid'); grid.textContent = '';
+  function add(parent, cls, text, col, span) {
+    var e = document.createElement('div'); e.className = cls; e.textContent = text;
+    if (col) e.style.gridColumn = col + ' / span ' + (span || 1);
+    parent.append(e); return e;
+  }
+  var wds = add(grid, 'wds', '');
+  '일월화수목금토'.split('').forEach(function (w) { add(wds, 'wd', w); });
+  var first = Date.UTC(view.y, view.m, 1) / 864e5, end = Date.UTC(view.y, view.m + 1, 1) / 864e5;
+  var names = { period: '월경', expect: '월경 예정', fertile: '가임기' };
+  // 배란일은 가임기 막대 위에 겹쳐 그리므로 같은 막대로 본다.
+  function kind(n) { return p.marks[n] === 'ovul' ? 'fertile' : p.marks[n]; }
+  var labeled = false;
+  for (var ws = first - new Date(first * 864e5).getUTCDay(); ws < end; ws += 7) {
+    var week = add(grid, 'week', ''), from = Math.max(ws, first), to = Math.min(ws + 7, end);
+    for (var n = from; n < to; n++) add(week, 'num' + (n === today ? ' now' : '') + (n === sel ? ' sel' : ''), n - first + 1, n - ws + 1);
+    for (var a = from; a < to; ) {
+      var k = kind(a), b = a + 1;
+      while (b < to && kind(b) === k) b++;
+      if (k) {
+        var isFirst = kind(a - 1) !== k, isLast = kind(b) !== k, ov = null;
+        for (var x = a; x < b; x++) if (p.marks[x] === 'ovul') ov = x;
+        if (isFirst || a === first) labeled = false;
+        // 글자는 막대마다 한 번, 들어갈 자리가 있는 곳에 쓴다.
+        var room = (ov === null ? b : ov) - a, goesOn = !isLast && b < end;
+        var show = !labeled && room > 0 && (k === 'period' || room > 1 || !goesOn);
+        if (show) labeled = true;
+        add(week, 'bar ' + k + (isFirst ? ' first' : '') + (isLast ? ' last' : ''), !show ? '' : k === 'expect' && room === 1 ? '예정' : names[k], a - ws + 1, b - a);
+        if (ov !== null) add(week, 'bar ovul', '배란일', ov - ws + 1);
+      }
+      a = b;
+    }
+    // 지난 날짜와 오늘만 누를 수 있다. 막대 위에 얹어 칸 전체가 눌리게 한다.
+    for (var h = from; h < to && h <= today; h++) (function (day) {
+      var btn = document.createElement('button');
+      btn.className = 'hit'; btn.style.gridColumn = day - ws + 1;
+      btn.setAttribute('aria-label', label(day)); btn.setAttribute('aria-pressed', day === sel);
+      btn.onclick = function () { sel = day === sel ? null : day; $('msg').textContent = ''; render(); };
+      week.append(btn);
+    })(h);
+  }
+
+  drawPick();
+}
+
+function setBusy(busy) {
+  document.querySelectorAll('#pick button').forEach(function (b) { b.disabled = busy; });
+}
+
+// ---- 기록 주고받기: 비밀 링크는 이 폰에만 저장된다 ----
+var OK = /^(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)\?k=(\w+)$/;
+var link = null, seq = 0;
+
+function call(fn, date) {
+  if (!link) return;
+  var mine = ++seq, stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 30000);
+  setBusy(true); $('msg').textContent = ''; $('relink').hidden = true;
+  fetch(link[1], { method: 'POST', body: JSON.stringify({ k: link[2], fn: fn, date: date }), credentials: 'omit', signal: stop.signal })
+    .then(function (r) { return r.json(); })
+    .then(function (r) {
+      if (mine !== seq) return;
+      if (r.error) throw new Error(r.error);
+      starts = r.starts.map(toNum); NAMES = r.names; loaded = true;
+      if (date) sel = null;
+      render(); setBusy(false);
+    })
+    .catch(function (err) {
+      if (mine !== seq) return;
+      if (!loaded) $('big').textContent = '불러오지 못했어요';
+      var bad = err.message === 'link';
+      $('msg').textContent = bad ? '링크가 올바르지 않아요.' : '연결에 실패했어요. 인터넷을 확인하고 다시 해 주세요.';
+      $('relink').hidden = !bad;
+      setBusy(!loaded);
+    })
+    .then(function () { clearTimeout(timer); });
+}
+
+function start(text) {
+  link = OK.exec(text || '');
+  $('setup').hidden = !!link; document.querySelector('main').hidden = !link;
+  if (link) call('listStarts');
+}
+
+$('setup').onsubmit = function (e) {
+  e.preventDefault();
+  var v = $('url').value.trim();
+  if (!OK.test(v)) { $('err').textContent = '링크가 달라요. 받은 링크를 끝까지 복사했는지 확인해 주세요.'; return; }
+  try { localStorage.setItem('moodring', v); }
+  catch (x) { $('err').textContent = '이 브라우저에는 저장할 수 없어요. 시크릿 탭이 아닌지 확인해 주세요.'; return; }
+  $('err').textContent = ''; $('url').value = '';
+  start(v);
+};
+$('relink').onclick = function () { try { localStorage.removeItem('moodring'); } catch (e) {} start(''); };
+
+function add(n) {
+  if (n > todayNum()) { $('msg').textContent = '미래 날짜는 넣을 수 없어요.'; return; }
+  if (starts.indexOf(n) >= 0) { $('msg').textContent = '이미 기록된 날짜예요.'; return; }
+  call('addStart', toStr(n));
+}
+
+function move(k) { sel = null; var d = new Date(view.y, view.m + k, 1); view = { y: d.getFullYear(), m: d.getMonth() }; if (loaded) render(); }
+$('prev').onclick = function () { move(-1); };
+$('next').onclick = function () { move(1); };
+
+// 달력을 왼쪽으로 쓸면 다음 달, 오른쪽으로 쓸면 이전 달. 위아래 스크롤은 그대로 둔다.
+var touch = null, cal = document.querySelector('.cal');
+cal.addEventListener('touchstart', function (e) {
+  touch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+}, { passive: true });
+cal.addEventListener('touchcancel', function () { touch = null; });
+cal.addEventListener('touchend', function (e) {
+  if (!touch || !loaded) return;
+  var dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
+  touch = null;
+  if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  var k = dx < 0 ? 1 : -1;
+  move(k);
+  if ($('grid').animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('grid').animate([{ transform: 'translateX(' + k * 40 + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
+  }
+});
+document.addEventListener('visibilitychange', function () { if (!document.hidden) call('listStarts'); });
+
+var saved = '';
 try {
   if (location.hash === '#reset') { localStorage.removeItem('moodring'); history.replaceState(null, '', location.pathname); }
-  link = localStorage.getItem('moodring') || '';
+  saved = localStorage.getItem('moodring') || '';
 } catch (e) {}
-
-function show(url) {
-  document.body.textContent = '';
-  var f = document.createElement('iframe');
-  f.title = '무드링'; f.src = url; document.body.append(f);
-}
-
-if (OK.test(link)) show(link);
-else {
-  document.body.insertAdjacentHTML('beforeend',
-    '<form><img src="icon-192.png" alt=""><h1>무드링</h1><p>둘이 쓰는 링크를 붙여넣어 주세요.</p>' +
-    '<input id="url" autocomplete="off" aria-label="링크"><button>시작하기</button><p id="err" role="alert"></p></form>');
-  document.querySelector('form').onsubmit = function (e) {
-    e.preventDefault();
-    var v = document.getElementById('url').value.trim(), err = document.getElementById('err');
-    if (!OK.test(v)) { err.textContent = '링크가 달라요. 시트의 B3 링크를 끝까지 복사했는지 확인해 주세요.'; return; }
-    try { localStorage.setItem('moodring', v); }
-    catch (x) { err.textContent = '이 브라우저에는 저장할 수 없어요. 시크릿 탭이 아닌지 확인해 주세요.'; return; }
-    show(v);
-  };
-}
+start(saved);
 </script>
 </body>
 </html>
